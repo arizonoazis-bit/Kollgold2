@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>НОВЫЙ МИР — Начни игру своей жизни</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #050812;
+    --surface: #0d1224;
+    --card: #111828;
+    --cyan: #00e5ff;
+    --violet: #8b5cf6;
+    --teal: #00ffd5;
+    --gold: #fbbf24;
+    --text: #c9d6f0;
+    --muted: #4a5a7a;
+    --glow-cyan: 0 0 20px #00e5ff60, 0 0 60px #00e5ff20;
+    --glow-violet: 0 0 20px #8b5cf660, 0 0 60px #8b5cf620;
+    --glow-teal: 0 0 20px #00ffd560, 0 0 60px #00ffd520;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── SCANLINE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+    animation: scanMove 8s linear infinite;
+  }
+  @keyframes scanMove {
+    from { background-position: 0 0; }
+    to   { background-position: 0 100px; }
+  }
+
+  /* ── BOOT SCREEN ── */
+  #boot {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    transition: opacity 0.8s ease;
+  }
+  #boot.fade-out { opacity: 0; pointer-events: none; }
+
+  .boot-logo {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(2rem, 8vw, 4.5rem);
+    font-weight: 900;
+    letter-spacing: 0.2em;
+    color: var(--cyan);
+    text-shadow: var(--glow-cyan);
+    animation: flicker 3s ease-in-out infinite;
+  }
+  @keyframes flicker {
+    0%,100% { opacity: 1; }
+    92% { opacity: 1; }
+    93% { opacity: 0.4; }
+    94% { opacity: 1; }
+    96% { opacity: 0.6; }
+    97% { opacity: 1; }
+  }
+
+  .boot-log {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.7rem;
+    color: var(--teal);
+    text-align: left;
+    width: min(400px, 80vw);
+    line-height: 1.8;
+    opacity: 0.7;
+  }
+  .boot-log span { display: block; }
+
+  .boot-bar-wrap {
+    width: min(400px, 80vw);
+    height: 4px;
+    background: var(--surface);
+    border-radius: 2px;
+    overflow: hidden;
+    border: 1px solid var(--muted);
+  }
+  .boot-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--violet), var(--cyan));
+    box-shadow: var(--glow-cyan);
+    animation: loadBar 2.8s ease-out forwards;
+  }
+  @keyframes loadBar { to { width: 100%; } }
+
+  /* ── HERO ── */
+  #hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Animated grid bg */
+  #hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(rgba(0,229,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridShift 20s linear infinite;
+  }
+  @keyframes gridShift {
+    from { background-position: 0 0; }
+    to   { background-position: 60px 60px; }
+  }
+
+  /* Radial glow center */
+  #hero::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(139,92,246,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.35em;
+    color: var(--teal);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    position: relative;
+    z-index: 1;
+    animation: fadeUp 1s ease 0.2s both;
+  }
+
+  .hero-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(2.8rem, 10vw, 7rem);
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    line-height: 1;
+    position: relative;
+    z-index: 1;
+    animation: fadeUp 1s ease 0.4s both;
+  }
+  .hero-title .t1 { color: #fff; }
+  .hero-title .t2 {
+    display: block;
+    color: var(--cyan);
+    text-shadow: var(--glow-cyan);
+  }
+
+  .hero-sub {
+    margin-top: 28px;
+    font-size: clamp(1rem, 3vw, 1.3rem);
+    font-style: italic;
+    color: var(--text);
+    opacity: 0.7;
+    max-width: 520px;
+    line-height: 1.6;
+    position: relative;
+    z-index: 1;
+    animation: fadeUp 1s ease 0.6s both;
+  }
+
+  .hero-cta {
+    margin-top: 48px;
+    position: relative;
+    z-index: 1;
+    animation: fadeUp 1s ease 0.8s both;
+  }
+
+  .btn-primary {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--bg);
+    background: linear-gradient(135deg, var(--cyan), var(--teal));
+    border: none;
+    padding: 18px 52px;
+    border-radius: 2px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--glow-cyan);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn-primary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 30%, rgba(255,255,255,0.2) 50%, transparent 70%);
+    transform: translateX(-100%);
+    transition: transform 0.4s ease;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 40px #00e5ff80, 0 0 80px #00e5ff30; }
+  .btn-primary:hover::before { transform: translateX(100%); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .hero-scroll {
+    margin-top: 60px;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    opacity: 0.4;
+    animation: fadeUp 1s ease 1.2s both;
+  }
+  .hero-scroll span {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+  }
+  .scroll-line {
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(to bottom, var(--cyan), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+  @keyframes scrollPulse {
+    0%,100% { opacity: 0.3; transform: scaleY(1); }
+    50% { opacity: 1; transform: scaleY(1.2); }
+  }
+
+  /* ── SECTION BASE ── */
+  section {
+    padding: 100px 24px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.4em;
+    color: var(--violet);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--violet), transparent);
+    max-width: 120px;
+  }
+
+  .section-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.5rem, 5vw, 2.5rem);
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 48px;
+    line-height: 1.2;
+  }
+
+  /* ── COINS GRID ── */
+  .coins-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+  }
+
+  .coin-card {
+    background: var(--card);
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 32px 28px;
+    position: relative;
+    overflow: hidden;
+    cursor: default;
+    transition: transform 0.3s, border-color 0.3s;
+  }
+  .coin-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .coin-card:hover { transform: translateY(-4px); }
+
+  /* Per-coin glow colors */
+  .coin-card.unx { --c: #00e5ff; }
+  .coin-card.zhc { --c: #a78bfa; }
+  .coin-card.ok  { --c: #00ffd5; }
+  .coin-card.vir { --c: #fbbf24; }
+
+  .coin-card:hover { border-color: var(--c); box-shadow: 0 0 30px color-mix(in srgb, var(--c) 30%, transparent); }
+  .coin-card::after {
+    content: '';
+    position: absolute;
+    top: -1px; left: -1px; right: -1px;
+    height: 2px;
+    background: var(--c);
+    box-shadow: 0 0 12px var(--c);
+    border-radius: 4px 4px 0 0;
+  }
+
+  .coin-symbol {
+    font-family: 'Orbitron', monospace;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--c);
+    text-shadow: 0 0 20px var(--c);
+    margin-bottom: 4px;
+  }
+  .coin-tag {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .coin-name {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+  .coin-desc {
+    font-size: 0.85rem;
+    line-height: 1.7;
+    color: var(--text);
+    opacity: 0.7;
+  }
+  .coin-badge {
+    margin-top: 24px;
+    display: inline-block;
+    padding: 4px 14px;
+    border: 1px solid var(--c);
+    border-radius: 100px;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    color: var(--c);
+  }
+
+  /* ── PHILOSOPHY ── */
+  #philosophy {
+    position: relative;
+  }
+  #philosophy .bg-glow {
+    position: absolute;
+    top: 50%;
+    right: -200px;
+    transform: translateY(-50%);
+    width: 500px;
+    height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(0,229,255,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .phil-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 2px;
+    border: 1px solid var(--surface);
+  }
+
+  .phil-item {
+    padding: 36px 28px;
+    background: var(--card);
+    position: relative;
+    overflow: hidden;
+  }
+  .phil-item:hover { background: #161d32; }
+  .phil-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 2.5rem;
+    font-weight: 900;
+    color: var(--surface);
+    position: absolute;
+    bottom: 16px;
+    right: 20px;
+    user-select: none;
+  }
+  .phil-eq {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--violet);
+    margin-bottom: 12px;
+  }
+  .phil-concept {
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  .phil-def {
+    font-size: 0.85rem;
+    color: var(--text);
+    opacity: 0.6;
+  }
+
+  /* ── FINAL CTA ── */
+  #enter {
+    text-align: center;
+    padding: 120px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  #enter::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 800px;
+    height: 400px;
+    background: radial-gradient(ellipse, rgba(139,92,246,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .enter-quote {
+    font-size: clamp(1.2rem, 4vw, 2rem);
+    font-style: italic;
+    font-weight: 300;
+    color: var(--text);
+    opacity: 0.6;
+    max-width: 600px;
+    margin: 0 auto 16px;
+    line-height: 1.5;
+    position: relative;
+    z-index: 1;
+  }
+  .enter-quote em {
+    font-style: normal;
+    color: var(--cyan);
+    text-shadow: var(--glow-cyan);
+    font-weight: 600;
+  }
+
+  .enter-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.5rem, 6vw, 3.5rem);
+    font-weight: 900;
+    color: #fff;
+    margin-bottom: 48px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .btn-secondary {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--violet);
+    background: transparent;
+    border: 1px solid var(--violet);
+    padding: 16px 40px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    z-index: 1;
+    margin: 8px;
+    box-shadow: 0 0 20px rgba(139,92,246,0.2);
+  }
+  .btn-secondary:hover {
+    background: rgba(139,92,246,0.15);
+    box-shadow: var(--glow-violet);
+    transform: translateY(-2px);
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--surface);
+    padding: 32px 24px;
+    text-align: center;
+  }
+  .footer-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .footer-logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--cyan);
+  }
+  .footer-text {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .status-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.6rem;
+    color: var(--teal);
+    letter-spacing: 0.2em;
+  }
+  .status-dot::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 8px var(--teal);
+    animation: blink 2s ease-in-out infinite;
+  }
+  @keyframes blink {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ── PARTICLES ── */
+  #particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(to bottom, rgba(5,8,18,0.9), transparent);
+    backdrop-filter: blur(4px);
+  }
+  .nav-logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.9rem;
+    font-weight: 900;
+    letter-spacing: 0.2em;
+    color: var(--cyan);
+    text-shadow: var(--glow-cyan);
+  }
+  .nav-links {
+    display: flex;
+    gap: 32px;
+    list-style: none;
+  }
+  .nav-links a {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--cyan); }
+
+  @media (max-width: 600px) {
+    .nav-links { display: none; }
+    section { padding: 64px 20px; }
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PARTICLES -->
+<canvas id="particles"></canvas>
+
+<!-- BOOT SCREEN -->
+<div id="boot">
+  <div class="boot-logo">НОВЫЙ МИР</div>
+  <div class="boot-log" id="bootLog"></div>
+  <div class="boot-bar-wrap"><div class="boot-bar"></div></div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">НМ//SYSTEM</div>
+  <ul class="nav-links">
+    <li><a href="#coins">Монеты</a></li>
+    <li><a href="#philosophy">Философия</a></li>
+    <li><a href="#enter">Войти</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-eyebrow">// Система нового поколения активирована</div>
+  <h1 class="hero-title">
+    <span class="t1">НОВЫЙ</span>
+    <span class="t2">МИР</span>
+  </h1>
+  <p class="hero-sub">Ты не наблюдатель — ты <em style="color:var(--cyan);font-style:normal">игрок</em>.<br>Твоя жизнь — это игра. Начни проходить её осознанно.</p>
+  <div class="hero-cta">
+    <button class="btn-primary" onclick="handleStart()">▶ &nbsp;Начать путь</button>
+  </div>
+  <div class="hero-scroll">
+    <span>Прокрути вниз</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- COINS -->
+<section id="coins">
+  <div class="section-label">// Валютная система</div>
+  <h2 class="section-title reveal">Монеты Нового Мира</h2>
+  <div class="coins-grid">
+
+    <div class="coin-card unx reveal">
+      <div class="coin-symbol">UNX</div>
+      <div class="coin-tag">// Активность</div>
+      <div class="coin-name">Юникс</div>
+      <div class="coin-desc">Внутриигровая монета активности. Зарабатывается за действия, выполнение заданий и ежедневное участие в системе.</div>
+      <div class="coin-badge">EARN BY ACTION</div>
+    </div>
+
+    <div class="coin-card zhc reveal">
+      <div class="coin-symbol">ZHC</div>
+      <div class="coin-tag">// Подарки</div>
+      <div class="coin-name">Жизнькоин</div>
+      <div class="coin-desc">Подарочная монета. Передаётся между игроками как знак уважения, благодарности или поддержки.</div>
+      <div class="coin-badge">GIFT TOKEN</div>
+    </div>
+
+    <div class="coin-card ok reveal">
+      <div class="coin-symbol">OK</div>
+      <div class="coin-tag">// Накопление</div>
+      <div class="coin-name">Оккоин</div>
+      <div class="coin-desc">Накопительная монета. Растёт вместе с тобой. Чем дольше ты в системе — тем больше её ценность.</div>
+      <div class="coin-badge">ACCUMULATE</div>
+    </div>
+
+    <div class="coin-card vir reveal">
+      <div class="coin-symbol">VIR</div>
+      <div class="coin-tag">// Созидание</div>
+      <div class="coin-name">Виркоин</div>
+      <div class="coin-desc">Созидательная монета. Начисляется за создание ценности: проекты, обучение, помощь сообществу.</div>
+      <div class="coin-badge">CREATE VALUE</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- PHILOSOPHY -->
+<section id="philosophy">
+  <div class="bg-glow"></div>
+  <div class="section-label">// Системная философия</div>
+  <h2 class="section-title reveal">Правила игры</h2>
+  <div class="phil-grid reveal">
+    <div class="phil-item">
+      <div class="phil-eq">УРАВНЕНИЕ 01</div>
+      <div class="phil-concept">Жизнь</div>
+      <div class="phil-def">= Игра с правилами, которые ты задаёшь сам</div>
+      <div class="phil-num">01</div>
+    </div>
+    <div class="phil-item">
+      <div class="phil-eq">УРАВНЕНИЕ 02</div>
+      <div class="phil-concept">Пользователь</div>
+      <div class="phil-def">= Игрок с уникальным персонажем и путём</div>
+      <div class="phil-num">02</div>
+    </div>
+    <div class="phil-item">
+      <div class="phil-eq">УРАВНЕНИЕ 03</div>
+      <div class="phil-concept">Развитие</div>
+      <div class="phil-def">= Переход на следующий уровень через действия</div>
+      <div class="phil-num">03</div>
+    </div>
+    <div class="phil-item">
+      <div class="phil-eq">УРАВНЕНИЕ 04</div>
+      <div class="phil-concept">Действия</div>
+      <div class="phil-def">= Прогресс, монеты, опыт и репутация</div>
+      <div class="phil-num">04</div>
+    </div>
+  </div>
+</section>
+
+<!-- ENTER -->
+<section id="enter">
+  <p class="enter-quote reveal">«Большинство людей живут как зрители.<br>Мы создали систему для <em>игроков</em>.»</p>
+  <h2 class="enter-title reveal">Готов войти?</h2>
+  <div class="reveal">
+    <button class="btn-primary" onclick="handleStart()" style="margin:8px">▶ &nbsp;Начать игру</button>
+    <button class="btn-secondary" onclick="handleLearn()">Узнать больше</button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">НОВЫЙ МИР</div>
+    <div class="footer-text">© 2025 Новый Мир — Система развития нового поколения</div>
+    <div class="status-dot">СИСТЕМА ОНЛАЙН</div>
+  </div>
+</footer>
+
+<script>
+/* ── BOOT SEQUENCE ── */
+const bootLines = [
+  '> Инициализация системы...',
+  '> Загрузка протоколов...',
+  '> Подключение к сети НМ...',
+  '> Проверка доступа игрока...',
+  '> Система готова. Добро пожаловать.',
+];
+
+const bootLog = document.getElementById('bootLog');
+const boot = document.getElementById('boot');
+
+async function runBoot() {
+  for (let i = 0; i < bootLines.length; i++) {
+    await delay(i === 0 ? 300 : 450);
+    const s = document.createElement('span');
+    s.textContent = bootLines[i];
+    s.style.animation = 'fadeUp 0.3s ease both';
+    bootLog.appendChild(s);
+  }
+  await delay(600);
+  boot.classList.add('fade-out');
+  await delay(800);
+  boot.style.display = 'none';
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+runBoot();
+
+/* ── PARTICLES ── */
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [];
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+function randomBetween(a, b) { return a + Math.random() * (b - a); }
+
+const COLORS = ['#00e5ff', '#8b5cf6', '#00ffd5', 'rgba(255,255,255,0.6)'];
+
+for (let i = 0; i < 80; i++) {
+  particles.push({
+    x: Math.random() * 1920,
+    y: Math.random() * 1080,
+    size: randomBetween(0.5, 2),
+    vx: randomBetween(-0.15, 0.15),
+    vy: randomBetween(-0.3, -0.05),
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    alpha: randomBetween(0.2, 0.8),
+  });
+}
+
+function drawParticles() {
+  ctx.clearRect(0, 0, W, H);
+  for (const p of particles) {
+    ctx.globalAlpha = p.alpha;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc((p.x / 1920) * W, (p.y / 1080) * H, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    p.x += p.vx;
+    p.y += p.vy;
+    if (p.y < -10) { p.y = 1090; p.x = Math.random() * 1920; }
+    if (p.x < 0) p.x = 1920;
+    if (p.x > 1920) p.x = 0;
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+/* ── SCROLL REVEAL ── */
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 80);
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.15 });
+reveals.forEach(el => observer.observe(el));
+
+/* ── ACTIONS ── */
+function handleStart() {
+  const overlay = document.createElement('div');
+  overlay.style.cssText = `
+    position: fixed; inset: 0; background: var(--bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 2000; opacity: 0;
+    transition: opacity 0.4s;
+    font-family: 'Orbitron', monospace; text-align: center;
+  `;
+  overlay.innerHTML = `
+    <div style="font-size:3rem;color:var(--cyan);text-shadow:var(--glow-cyan);font-weight:900;letter-spacing:0.2em;margin-bottom:24px">
+      ДОБРО ПОЖАЛОВАТЬ
+    </div>
+    <div style="font-size:1rem;color:var(--teal);letter-spacing:0.3em;margin-bottom:8px">ИГРОК ПОДКЛЮЧЁН</div>
+    <div style="font-size:0.7rem;color:var(--muted);letter-spacing:0.2em;margin-top:16px">Система Новый Мир — Beta 1.0</div>
+  `;
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => { overlay.style.opacity = '1'; });
+  setTimeout(() => {
+    overlay.style.opacity = '0';
+    setTimeout(() => overlay.remove(), 400);
+  }, 2400);
+}
+
+function handleLearn() {
+  document.getElementById('coins').scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
